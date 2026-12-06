@@ -186,6 +186,8 @@ Options:
         path to the Chrome/Chromium executable (default: auto-detect)
   -code-keep-lines int
         keep code blocks of up to N lines on one page; longer blocks may split across pages (0: always allow splitting) (default 15)
+  -conf string
+        YAML config file with option values (options given on the command line take precedence)
   -cover
         generate a cover page from the front matter
   -cover-labels string
@@ -223,6 +225,34 @@ Options:
   -version
         print version and exit
 ```
+
+### 🗂️ Config File
+Use `-conf` to load option values from a YAML file. Options given on the command line take precedence over the file.
+
+```yaml
+# kumi.yaml
+size: B5
+toc: true
+toc-depth: 2
+keep-lines: 3
+break-levels: "1,2"          # quote values that contain commas or look like numbers
+css: style/custom.css         # relative to this config file
+cover: true
+cover-labels:                 # a map (like cover_labels in front matter) or "version=版,date=日付"
+  version: 版
+  date: 日付
+  author: 作成者
+```
+
+```
+kumi -conf kumi.yaml doc.md              # use the values in kumi.yaml
+kumi -conf kumi.yaml -size A4 doc.md     # -size A4 overrides size: B5
+```
+
+* Keys are the option names without the leading `-`. `keep_lines` is also accepted for `keep-lines`.
+* `-o`, `-conf`, `-check`, `-version` and the deprecated `-h1-break` cannot be set in the file.
+* Relative paths for `css`, `html` and `chrome` are resolved from the directory of the config file.
+* Unknown keys are reported as errors.
 
 ## ⚠️ Known Limitations
 * **No page numbers in the TOC.** Chrome does not support CSS `target-counter()`.

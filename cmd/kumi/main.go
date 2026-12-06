@@ -20,9 +20,11 @@ var (
 func main() {
 	var o app.Options
 	var check, showVersion, h1Break bool
+	var confPath string
 
 	flag.BoolVar(&showVersion, "version", false, "print version and exit")
 
+	flag.StringVar(&confPath, "conf", "", "YAML config file with option values (options given on the command line take precedence)")
 	flag.BoolVar(&check, "check", false, "check the runtime environment (Chrome, Japanese fonts) and exit")
 	flag.StringVar(&o.Output, "o", "", "output PDF path (default: input file name with .pdf)")
 	flag.StringVar(&o.CSSPath, "css", "", "additional CSS file (loaded after the default CSS)")
@@ -54,11 +56,22 @@ func main() {
 	}
 	flag.Parse()
 
+	// コマンドラインで指定されたオプション（設定ファイルより優先する）
+	cliSet := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { cliSet[f.Name] = true })
+
 	// 旧オプション -h1-break との互換: -break-levels が指定されていなければ -h1-break=false を反映する
-	setFlags := map[string]bool{}
-	flag.Visit(func(f *flag.Flag) { setFlags[f.Name] = true })
-	if setFlags["h1-break"] && !setFlags["break-levels"] && !h1Break {
+	// （設定ファイルより先に反映し、設定ファイルの break-levels で上書きされないようにする）
+	if cliSet["h1-break"] && !cliSet["break-levels"] && !h1Break {
 		o.BreakLevels = ""
+		cliSet["break-levels"] = true
+	}
+
+	if confPath != "" {
+		if err := applyConfig(flag.CommandLine, confPath, cliSet); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(2)
+		}
 	}
 
 	if showVersion {
